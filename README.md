@@ -2,6 +2,8 @@
 
 A multi-agent everyday-services concierge for Sahulat (Karachi), supporting English and Roman Urdu, grounded policy Q&A, safe booking/payment guardrails, persistent SQLite memory, PII-redacted tracing, and a hybrid ML fraud-risk check.
 
+CrewAI routes customer intent to the existing policy, health, and home-service specialist flows. Set `GEMINI_API_KEY` in `.env` to enable CrewAI classification; if it is unavailable, the app uses its keyword router.
+
 ## Folder Architecture
 ```text
 Sahulat-AI-Concierge/

@@ -1,6 +1,7 @@
 import os
 import re
 from src.guardrails.safety import check_input_guardrail
+from src.agents.crew_router import route_intent
 from src.observability.tracer import log_step
 from src.storage.db import append_chat, get_or_create_memory, list_bookings, update_memory
 from src.tools.sahulat_tools import (
@@ -122,9 +123,7 @@ def orchestrate_turn(session_id: str, user_message: str) -> dict:
             return {"agent": "Orchestrator", "reply": reply, "pending": None}
 
     # 4. Intent Routing to 3 Specialist Agents
-    policy_keywords = ["refund", "cancel", "reschedule", "policy", "fee", "late", "payment method", "raast", "jazzcash", "easypaisa", "verified", "female", "support", "hours", "charge", "deducted", "wapas"]
-    health_keywords = ["doctor", "gp", "health", "lab", "test", "blood", "physio", "dental", "dentist", "bukhar", "fever", "pain", "dard", "clinic", "checkup"]
-    home_keywords = ["ac", "electrician", "plumber", "clean", "cleaning", "safai", "carpenter", "pest", "repair", "bijli", "nal", "fan", "leak"]
+    intent = route_intent(user_message)
 
     # Cancel an existing booking ID
     b_match = re.search(r"\bB-[A-Z0-9]{6}\b", user_message.upper())
@@ -137,7 +136,7 @@ def orchestrate_turn(session_id: str, user_message: str) -> dict:
         return {"agent": agent, "reply": reply, "pending": None}
 
     # Route A: Policy & Support Agent
-    if any(k in lower for k in policy_keywords) and not any(k in lower for k in ["book", "appointment", "bhej"]):
+    if intent == "POLICY":
         agent = "Policy & Support Agent"
         log_step(session_id, "HANDOFF", "Orchestrator", {"target_agent": agent, "intent": "POLICY_FAQ"})
         pol = retrieve_policy(session_id, user_message)
@@ -147,7 +146,7 @@ def orchestrate_turn(session_id: str, user_message: str) -> dict:
         return {"agent": agent, "reply": reply, "pending": None}
 
     # Route B: Health Appointments Agent
-    if any(k in lower for k in health_keywords):
+    if intent == "HEALTH":
         agent = "Health Appointments Agent"
         log_step(session_id, "HANDOFF", "Orchestrator", {"target_agent": agent, "intent": "HEALTH_BOOKING"})
         if not mem["area"]:
@@ -190,7 +189,7 @@ def orchestrate_turn(session_id: str, user_message: str) -> dict:
         return {"agent": agent, "reply": reply, "pending": PENDING_ACTIONS[session_id]}
 
     # Route C: Home Services Agent
-    if any(k in lower for k in home_keywords) or "book" in lower:
+    if intent == "HOME":
         agent = "Home Services Agent"
         log_step(session_id, "HANDOFF", "Orchestrator", {"target_agent": agent, "intent": "HOME_SERVICE_BOOKING"})
         if not mem["area"]:
