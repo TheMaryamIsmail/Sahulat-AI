@@ -27,6 +27,54 @@ Sahulat-AI-Concierge/
 └── docs/SYNOPSIS.md              # One-page project synopsis
 ```
 
+## System architecture
+
+```mermaid
+flowchart LR
+    U[Customer] --> UI[FastAPI app and Jinja2 UI]
+    UI --> SAFE[Input safety guardrail]
+    SAFE --> ROUTER[CrewAI intent router]
+    ROUTER -->|No Gemini key or routing error| FALLBACK[Keyword routing fallback]
+    FALLBACK --> ROUTES
+    ROUTER --> ROUTES{Specialist route}
+    ROUTES --> HOME[Home services flow]
+    ROUTES --> HEALTH[Health appointments flow]
+    ROUTES --> POLICY[Policy and support flow]
+    HOME --> TOOLS[Provider, availability, booking tools]
+    HEALTH --> TOOLS
+    POLICY --> FAQ[Policy FAQ retrieval]
+    TOOLS --> CONFIRM[Explicit booking/payment confirmation]
+    CONFIRM --> SPEND[Spend and fraud guardrails]
+    SPEND --> DB[(SQLite: memory, chats, bookings, traces)]
+    DB --> UI
+    ROUTER -. Optional Gemini classification .-> GEMINI[Gemini API]
+    ROUTES --> TRACE[PII-redacted tracing]
+    TOOLS --> TRACE
+    TRACE --> LOCAL[JSONL log and SQLite trace table]
+    TRACE -. Optional .-> LANGSMITH[LangSmith]
+```
+
+## Data and model pipeline
+
+```mermaid
+flowchart LR
+    RAW[Messy synthetic CSV files] --> CLEAN[Data cleaning pipeline]
+    CLEAN --> DATA[Clean customers, bookings, payments]
+    DATA --> TRAIN[Fraud model training]
+    TRAIN --> MODEL[Random Forest model artifact]
+    PAY[Wallet payment request] --> FEATURES[Payment risk features]
+    MODEL --> SCORE[Fraud risk score]
+    FEATURES --> SCORE
+    SCORE --> DECISION{Risk level}
+    DECISION -->|Low or medium| PAID[Mark booking paid]
+    DECISION -->|High| HOLD[Hold for manual verification]
+    EVAL[10-scenario evaluation] --> REPORT[Evaluation report]
+```
+
+**Request flow:** FastAPI receives the chat message, checks safety, and asks CrewAI to classify the intent. The chosen specialist uses the service tools or policy FAQ. Booking and payment actions require explicit confirmation and pass spend/fraud checks before SQLite is updated. Traces are redacted before local or optional LangSmith logging.
+
+**Data flow:** Run the cleaning pipeline to normalize the supplied synthetic data, train the fraud model from clean payment data, then run the evaluation scenarios. Wallet payments use the saved model to score risk before marking a booking paid.
+
 ## Quickstart
 ```bash
 python -m venv .venv
