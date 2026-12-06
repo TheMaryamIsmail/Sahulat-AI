@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sahulat AI Concierge — Jinja2 Web UI</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --surface: rgba(255, 255, 255, 0.78);
+      --surface-solid: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --accent: #5b21b6;
+      --gold: #b45309;
+      --border: rgba(15, 23, 42, 0.08);
+      --shadow-neu: 8px 8px 18px rgba(15, 23, 42, 0.07), -8px -8px 18px rgba(255, 255, 255, 0.9);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    body {
+      background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 45%, #ede9fe 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .container { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 330px 1fr; gap: 22px; }
+    @media (max-width: 960px) { .container { grid-template-columns: 1fr; } }
+
+    .glass-card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--shadow-neu);
+    }
+    .header-bar {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-title { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+    .brand-sub { font-size: 0.9rem; color: var(--muted); margin-top: 4px; }
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(29, 78, 216, 0.1);
+      color: var(--primary);
+      border: 1px solid rgba(29, 78, 216, 0.2);
+    }
+    .badge-gold {
+      background: rgba(180, 83, 9, 0.1);
+      color: var(--gold);
+      border-color: rgba(180, 83, 9, 0.25);
+    }
+
+    h2 { font-size: 1.05rem; margin-bottom: 12px; color: var(--accent); }
+    .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    .stat-row:last-child { border-bottom: none; }
+
+    .btn {
+      width: 100%;
+      padding: 10px 14px;
+      margin-top: 8px;
+      border: none;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      box-shadow: 4px 4px 10px rgba(29, 78, 216, 0.2);
+      transition: transform 0.12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-secondary {
+      background: var(--surface-solid);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-neu);
+    }
+
+    .chat-box {
+      max-height: 430px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 6px;
+      margin-bottom: 16px;
+    }
+    .msg { padding: 14px 16px; border-radius: 16px; line-height: 1.5; font-size: 0.94rem; white-space: pre-line; }
+    .msg-user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--primary), #2563eb);
+      color: #fff;
+      max-width: 82%;
+    }
+    .msg-assistant {
+      align-self: flex-start;
+      background: var(--surface-solid);
+      color: var(--text);
+      border: 1px solid var(--border);
+      max-width: 88%;
+      box-shadow: 4px 4px 12px rgba(15, 23, 42, 0.04);
+    }
+    .msg-meta { font-size: 0.74rem; opacity: 0.75; margin-bottom: 4px; font-weight: 600; }
+
+    .chat-form { display: flex; gap: 10px; }
+    .chat-input {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .chat-input:focus { border-color: var(--primary); }
+    .send-btn {
+      padding: 12px 22px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .status-banner {
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(91, 33, 182, 0.08);
+      border: 1px solid rgba(91, 33, 182, 0.2);
+      font-size: 0.88rem;
+      color: var(--accent);
+    }
+
+    .sections-stack { display: flex; flex-direction: column; gap: 20px; margin-top: 20px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--primary); font-weight: 700; background: rgba(29, 78, 216, 0.05); }
+    .table-wrap { overflow-x: auto; max-height: 280px; overflow-y: auto; }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 14px;
+      font-size: 0.8rem;
+      overflow-x: auto;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="glass-card header-bar">
+      <div>
+        <div class="brand-title">Sahulat AI Concierge</div>
+        <div class="brand-sub">FastAPI + Jinja2 SSR Interface · Multi-Agent Orchestrator · Guardrails · SQLite Memory · Hybrid ML Fraud Check</div>
+      </div>
+      <div>
+        <span class="badge">Jinja2 UI</span>
+        <span class="badge badge-gold">FemHack 2026</span>
+      </div>
+    </div>
+
+    <!-- Left Sidebar -->
+    <aside class="glass-card">
+      <h2>Session & Persistent Memory</h2>
+      <div class="stat-row"><span>Session ID</span><strong>{{ session_id }}</strong></div>
+      <div class="stat-row"><span>Saved Area</span><strong>{{ mem.area or "Not set" }}</strong></div>
+      <div class="stat-row"><span>Language</span><strong>{{ mem.preferred_language }}</strong></div>
+      <div class="stat-row"><span>Female Provider Pref</span><strong>{{ "Yes" if mem.prefer_female_provider else "No" }}</strong></div>
+      <div class="stat-row"><span>Session Spend</span><strong>PKR {{ "{:,.0f}".format(mem.spent_pkr or 0) }} / 15,000</strong></div>
+
+      <form method="post" action="/new-session">
+        <input type="hidden" name="session_id" value="{{ session_id }}" />
+        <button class="btn btn-secondary" type="submit">Start New Session</button>
+      </form>
+
+      <hr style="margin: 16px 0; border: none; border-top: 1px solid var(--border);" />
+      <h2>Pipelines & Evaluations</h2>
+
+      <form method="post" action="/run-cleaning">
+        <input type="hidden" name="session_id" value="{{ session_id }}" />
+        <button class="btn" type="submit">1. Run Data Cleaning Pipeline</button>
+      </form>
+
+      <form method="post" action="/train-fraud">
+        <input type="hidden" name="session_id" value="{{ session_id }}" />
+        <button class="btn" type="submit">2. Train Hybrid ML Fraud Model</button>
+      </form>
+
+      <form method="post" action="/run-evals">
+        <input type="hidden" name="session_id" value="{{ session_id }}" />
+        <button class="btn" type="submit">3. Run 10-Scenario Eval Suite</button>
+      </form>
+    </aside>
+
+    <!-- Main Content -->
+    <main>
+      <div class="glass-card">
+        <h2>Multi-Agent Concierge Chat (English & Roman Urdu)</h2>
+        {% if status_message %}
+        <div class="status-banner">{{ status_message }}</div>
+        {% endif %}
+
+        <div class="chat-box" id="chatBox">
+          {% if history %}
+            {% for m in history %}
+            <div class="msg {{ 'msg-user' if m.role == 'user' else 'msg-assistant' }}">
+              <div class="msg-meta">{{ "You" if m.role == "user" else m.agent_used }} · {{ m.created_at[:19] }}</div>
+              <div>{{ m.content }}</div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="msg msg-assistant">
+              <div class="msg-meta">Orchestrator</div>
+              <div>Assalam-o-Alaikum! Try: "Mujhe DHA mein AC repair karwana hai", "Book a GP consultation doctor in Clifton", or "What is the refund policy?"</div>
+            </div>
+          {% endif %}
+        </div>
+
+        <form class="chat-form" method="post" action="/chat">
+          <input type="hidden" name="session_id" value="{{ session_id }}" />
+          <input class="chat-input" type="text" name="message" placeholder="Type in English or Roman Urdu..." required autofocus />
+          <button class="send-btn" type="submit">Send</button>
+        </form>
+      </div>
+
+      <div class="sections-stack">
+        {% if eval_report %}
+        <div class="glass-card">
+          <h2>10-Scenario Evaluation Report ({{ eval_report.pass_rate_pct }}% Pass Rate · {{ eval_report.passed }}/{{ eval_report.total_scenarios }})</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Category</th><th>Agents Chain</th><th>Passed</th><th>Observed Output</th></tr>
+              </thead>
+              <tbody>
+                {% for r in eval_report.results %}
+                <tr>
+                  <td>{{ r.scenario_id }}</td>
+                  <td>{{ r.category }}</td>
+                  <td>{{ r.agents_chain }}</td>
+                  <td>{{ "PASS" if r.passed else "FAIL" }}</td>
+                  <td>{{ r.observed_snippet }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="glass-card">
+          <h2>Persisted Bookings (SQLite — Survives Restart)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Booking ID</th><th>Service</th><th>Provider</th><th>Area</th><th>Date & Slot</th><th>Price (PKR)</th><th>Payment</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {% for b in bookings %}
+                <tr>
+                  <td>{{ b.booking_id }}</td>
+                  <td>{{ b.service_name }}</td>
+                  <td>{{ b.provider_name }}</td>
+                  <td>{{ b.area }}</td>
+                  <td>{{ b.date }} {{ b.slot }}</td>
+                  <td>{{ "{:,.0f}".format(b.quoted_price_pkr or 0) }}</td>
+                  <td>{{ b.payment_status }}</td>
+                  <td>{{ b.status }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8">No bookings created yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <h2>Agent & Tool Execution Traces (PII Redacted)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Time</th><th>Session</th><th>Step</th><th>Agent / Tool</th><th>Details</th></tr>
+              </thead>
+              <tbody>
+                {% for t in traces %}
+                <tr>
+                  <td>{{ t.created_at[:19] }}</td>
+                  <td>{{ t.session_id }}</td>
+                  <td>{{ t.step_type }}</td>
+                  <td>{{ t.agent_name }}</td>
+                  <td>{{ t.detail_json }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5">No traces recorded yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <h2>System Architecture</h2>
+          <pre>[User (English / Roman Urdu)]
+       │
+       ▼
+[FastAPI + Jinja2 UI] ──► [Input Safety & Prompt-Injection Guardrail]
+       │
+       ▼
+[Orchestrator Agent] ◄──► [SQLite Persistent Memory & Bookings]
+       ├──► [Home Services Agent] ──► search_providers / check_availability / create_booking
+       ├──► [Health Appointments Agent] ──► search_providers / check_availability / create_booking
+       └──► [Policy & Support Agent] ──► retrieve_policy (sahulat_policies_faq.md) / cancel_booking
+                                     └──► simulate_wallet_charge + [Hybrid ML Fraud Scorer (PR-AUC)]
+       │
+       ▼
+[PII-Redacted JSONL & SQLite Trace Logger] + [10-Scenario Eval Runner]</pre>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const chatBox = document.getElementById("chatBox");
+    if (chatBox) { chatBox.scrollTop = chatBox.scrollHeight; }
+  </script>
+</body>
+</html>
