@@ -5,6 +5,9 @@ A multi-agent everyday-services concierge for Sahulat (Karachi), supporting Engl
 CrewAI routes customer intent to the existing policy, health, and home-service specialist flows. Set `GEMINI_API_KEY` in `.env` to enable CrewAI classification; if it is unavailable, the app uses its keyword router.
 
 ## Folder Architecture
+
+SQLite database file: [`data/sahulat.db`](https://github.com/TheMaryamIsmail/Sahulat-AI/blob/main/data/sahulat.db). GitHub stores the file but does not display its tables; open it in VS Code with a SQLite viewer to inspect records.
+
 ```text
 Sahulat-AI-Concierge/
 ├── app.py                        # FastAPI + Jinja2 SSR UI (Chat, Bookings, Traces, Evals)
