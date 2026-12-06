@@ -30,7 +30,7 @@ Sahulat-AI-Concierge/
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env       # Optional: add GEMINI_API_KEY for LLM response polishing
+cp .env.example .env       
 python -m src.pipelines.data_cleaning
 python -m src.pipelines.fraud_scorer
 python -m evals.run_evals
