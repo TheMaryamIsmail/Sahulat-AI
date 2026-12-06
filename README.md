@@ -75,6 +75,16 @@ flowchart LR
 
 **Data flow:** Run the cleaning pipeline to normalize the supplied synthetic data, train the fraud model from clean payment data, then run the evaluation scenarios. Wallet payments use the saved model to score risk before marking a booking paid.
 
+## Deploy on Railway with persistent SQLite
+
+1. Create a Railway project from this GitHub repository. Railway builds the included `Dockerfile`.
+2. In the app service settings, add a persistent volume mounted at `/data`.
+3. Add the variable `DB_PATH=/data/sahulat.db`. On first startup, the app copies the included `data/sahulat.db` into the empty volume. Later restarts keep using the volume database and do not overwrite it.
+4. Add `GEMINI_API_KEY` and optional LangSmith variables in Railway's Variables settings. Do not put API secrets in GitHub.
+5. Keep one app instance when using SQLite, since all app workers should write to the same database file.
+
+Railway volumes persist across deploys and restarts. The volume must be mounted at `/data` for the `DB_PATH` setting above to work.
+
 ## Quickstart
 ```bash
 python -m venv .venv

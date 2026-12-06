@@ -1,12 +1,20 @@
 import json
 import os
+import shutil
 import sqlite3
 from datetime import datetime
 
 DB_PATH = os.getenv("DB_PATH", "data/sahulat.db")
+SEED_DB_PATH = "data/sahulat.db"
 
 def get_conn():
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    db_dir = os.path.dirname(os.path.abspath(DB_PATH))
+    os.makedirs(db_dir, exist_ok=True)
+    # On a newly mounted Railway volume, initialize it from the checked-in
+    # synthetic SQLite database once. Never overwrite an existing volume DB.
+    if os.path.abspath(DB_PATH) != os.path.abspath(SEED_DB_PATH) and not os.path.exists(DB_PATH):
+        if os.path.isfile(SEED_DB_PATH):
+            shutil.copy2(SEED_DB_PATH, DB_PATH)
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
