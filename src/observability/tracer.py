@@ -3,7 +3,14 @@ import logging
 import os
 import re
 from datetime import datetime
-from langsmith import traceable
+try:
+    from langsmith import traceable
+except ImportError:
+    # Keep the local app runnable before optional LangSmith dependencies install.
+    def traceable(*decorator_args, **decorator_kwargs):
+        def decorate(func):
+            return func
+        return decorate
 from src.storage.db import save_trace
 
 os.makedirs("logs", exist_ok=True)
