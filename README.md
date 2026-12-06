@@ -37,6 +37,12 @@ python -m evals.run_evals
 uvicorn app:app --reload
 ```
 
+### Optional LangSmith tracing
+Install the dependencies above, then add your LangSmith API key to `.env` and set
+`LANGSMITH_TRACING=true`. Traces are sent to the project named by
+`LANGSMITH_PROJECT` (default: `sahulat-ai-concierge`). Only redacted trace details
+are sent; local JSONL and SQLite tracing continue to work without LangSmith.
+
 ## AI Tools Declaration
 - Built during FemHack 2026 using the official synthetic Sahulat Data Pack.
 - AI coding assistance used for boilerplate scaffolding and test verification; all logic, pipelines, and guardrails reviewed and tested end-to-end.

@@ -3,6 +3,7 @@ import logging
 import os
 import re
 from datetime import datetime
+from langsmith import traceable
 from src.storage.db import save_trace
 
 os.makedirs("logs", exist_ok=True)
@@ -37,6 +38,16 @@ def sanitize_payload(obj):
         return [sanitize_payload(i) for i in obj]
     return obj
 
+@traceable(name="Sahulat trace step", run_type="tool")
+def _send_langsmith_trace(session_id: str, step_type: str, agent_name: str, detail: dict):
+    """Send an already-redacted event to LangSmith when tracing is enabled."""
+    return {
+        "session_id": session_id,
+        "step_type": step_type,
+        "agent_name": agent_name,
+        "detail": detail,
+    }
+
 def log_step(session_id: str, step_type: str, agent_name: str, detail: dict):
     clean_detail = sanitize_payload(detail)
     event = {
@@ -48,4 +59,9 @@ def log_step(session_id: str, step_type: str, agent_name: str, detail: dict):
     }
     logger.info(json.dumps(event, ensure_ascii=False))
     save_trace(session_id, step_type, agent_name, clean_detail)
+    try:
+        _send_langsmith_trace(session_id, step_type, agent_name, clean_detail)
+    except Exception:
+        # Remote tracing must not break local chat, bookings, or logging.
+        logger.exception("LangSmith trace submission failed")
     return event
